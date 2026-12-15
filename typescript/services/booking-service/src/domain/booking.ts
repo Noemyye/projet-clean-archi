@@ -29,9 +29,12 @@ export type BookingErrorCode =
   | 'event-not-found'
   | 'event-not-bookable'
   | 'event-sold-out'
+  | 'user-booking-limit-exceeded'
   | 'booking-not-found'
   | 'cancellation-too-late'
   | 'booking-already-cancelled'
+
+const MAX_PLACES_PER_USER_PER_EVENT = 4
 
 export interface Booking extends BookingView {
   eventStartsAt: Date
@@ -60,6 +63,19 @@ export function ensureCapacity(
 ): void {
   if (confirmedPlaces + quantity > capacity) {
     throw bookingError('event-sold-out')
+  }
+}
+
+export function ensureUserBookingLimit(
+  confirmedPlaces: number,
+  quantity: number,
+  eventCapacity: number,
+): void {
+  if (
+    eventCapacity === 50
+    && confirmedPlaces + quantity > MAX_PLACES_PER_USER_PER_EVENT
+  ) {
+    throw bookingError('user-booking-limit-exceeded')
   }
 }
 

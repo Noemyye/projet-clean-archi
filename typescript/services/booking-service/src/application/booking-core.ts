@@ -5,6 +5,7 @@ import {
   ensureBookingIsOwned,
   ensureCapacity,
   ensureEventIsBookable,
+  ensureUserBookingLimit,
   ensureValidQuantity,
   toBookingView,
 } from '../domain/booking.ts'
@@ -23,6 +24,11 @@ export function createBookingApplication(deps: BookingApplicationDeps): BookingC
       const now = deps.now()
       ensureEventIsBookable(event, now)
       ensureCapacity(deps.bookings.confirmedPlaces(eventId), quantity, event.capacity)
+      ensureUserBookingLimit(
+        deps.bookings.confirmedPlacesForUser(eventId, userId),
+        quantity,
+        event.capacity,
+      )
 
       const booking = createBooking(event, { id: deps.nextId(), userId, quantity }, now)
       deps.bookings.save(booking)

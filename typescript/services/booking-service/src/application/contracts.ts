@@ -19,6 +19,7 @@ export interface BookingCore {
 export interface BookingRepository {
   findById(bookingId: string): Booking | null
   confirmedPlaces(eventId: string): number
+  confirmedPlacesForUser(eventId: string, userId: string): number
   save(booking: Booking): void
 }
 

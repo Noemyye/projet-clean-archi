@@ -5,5 +5,6 @@ Les règles métier et les données qu'elles protègent : ce qui resterait vrai 
 - Aucun import de paquet npm (seul `node:` est toléré) ni des autres couches : `npm run lint:archi` le vérifie.
 - Le domaine ne lit jamais l'heure ni ne fabrique d'identifiant lui-même : on les lui donne.
 - Les erreurs disent ce qui s'est passé, avec un `code` stable ; aucun code HTTP ici.
+- Pour un événement de 50 places, un utilisateur peut réserver au plus 4 places confirmées.
 
 La forme (classes, fonctions, un ou plusieurs fichiers) est libre.
