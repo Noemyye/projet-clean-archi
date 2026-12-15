@@ -60,5 +60,107 @@ export interface BookingCore {
 }
 
 export function createBookingCore(deps: BookingCoreDeps): BookingCore {
-  throw new Error('À vous de jouer : implémentez createBookingCore (voir contrat/facade-coeur-metier.md)')
+  const bookings = new Map<string, BookingView & { eventStartsAt: Date }>()
+
+  function error(code: BookingErrorCode): Error & { code: BookingErrorCode } {
+    return Object.assign(new Error(code), { code })
+  }
+
+  function cloneBooking(
+    booking: BookingView & { eventStartsAt: Date },
+  ): BookingView {
+    return {
+      id: booking.id,
+      eventId: booking.eventId,
+      userId: booking.userId,
+      quantity: booking.quantity,
+      totalCents: booking.totalCents,
+      currency: booking.currency,
+      status: booking.status,
+      createdAt: new Date(booking.createdAt.getTime()),
+      cancelledAt: booking.cancelledAt ? new Date(booking.cancelledAt.getTime()) : null,
+    }
+  }
+
+  function confirmedPlaces(eventId: string): number {
+    let total = 0
+    for (const booking of bookings.values()) {
+      if (booking.eventId === eventId && booking.status === 'CONFIRMED') {
+        total += booking.quantity
+      }
+    }
+    return total
+  }
+
+  return {
+    async reserve({ eventId, userId, quantity }) {
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+        throw error('invalid-quantity')
+      }
+
+      const event = await deps.findEvent(eventId)
+      if (!event) {
+        throw error('event-not-found')
+      }
+
+      const now = deps.now()
+      if (
+        event.status !== 'PUBLISHED'
+        || event.startsAt.getTime() <= now.getTime()
+      ) {
+        throw error('event-not-bookable')
+      }
+
+      // After the asynchronous catalogue lookup, this check and mutation run
+      // without an await, so simultaneous calls cannot both consume the same
+      // remaining places.
+      if (confirmedPlaces(eventId) + quantity > event.capacity) {
+        throw error('event-sold-out')
+      }
+
+      const id = deps.nextId()
+      const booking: BookingView & { eventStartsAt: Date } = {
+        id,
+        eventId,
+        userId,
+        quantity,
+        totalCents: quantity * event.priceCents,
+        currency: event.currency,
+        status: 'CONFIRMED',
+        createdAt: new Date(now.getTime()),
+        cancelledAt: null,
+        eventStartsAt: new Date(event.startsAt.getTime()),
+      }
+      bookings.set(id, booking)
+      return cloneBooking(booking)
+    },
+
+    async cancel({ bookingId, userId }) {
+      const booking = bookings.get(bookingId)
+      if (!booking || booking.userId !== userId) {
+        throw error('booking-not-found')
+      }
+      if (booking.status === 'CANCELLED') {
+        throw error('booking-already-cancelled')
+      }
+
+      const now = deps.now()
+      const cancellationDeadline = booking.eventStartsAt.getTime() - 24 * 60 * 60 * 1000
+      if (now.getTime() > cancellationDeadline) {
+        throw error('cancellation-too-late')
+      }
+
+      booking.status = 'CANCELLED'
+      booking.cancelledAt = new Date(now.getTime())
+      return cloneBooking(booking)
+    },
+
+    async get({ bookingId, userId }) {
+      const booking = bookings.get(bookingId)
+      if (!booking || booking.userId !== userId) {
+        throw error('booking-not-found')
+      }
+      return cloneBooking(booking)
+    },
+  }
 }
