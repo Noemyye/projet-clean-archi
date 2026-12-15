@@ -32,7 +32,7 @@ services/booking-service/
 
 ## Ce qui est libre, ce qui est vérifié
 
-**Libre** : vos fichiers, vos noms, vos classes ou vos fonctions, la façon d'empêcher la survente, le stockage (en mémoire). Pendant l'essai, vous pouvez tout écrire dans `facade.ts`.
+**Libre** : vos fichiers, vos noms, vos classes ou vos fonctions, la façon d'empêcher la survente et le stockage (en mémoire). Répartissez les règles métier dans `domain/`, les cas d'utilisation et leurs ports dans `application/`, puis les implémentations techniques dans `infrastructure/`. `facade.ts` conserve le contrat public et assemble ces couches.
 
 **Fixé** : les types publics de `facade.ts` (`EventInfo`, `BookingView`, `BookingCore`…) et les codes d'erreur. Le contrat complet est dans `contrat/facade-coeur-metier.md`, à la racine du dépôt d'exercices.
 
@@ -44,7 +44,7 @@ services/booking-service/
 | `npm run lint:archi` | la règle de dépendance (`.dependency-cruiser.cjs`) : le domaine n'importe ni les autres couches ni aucun paquet npm ; l'application n'importe pas l'infrastructure ; personne n'importe `main.ts` ni `facade.ts`, qui sont les points d'assemblage |
 | `npm run typecheck` | les types |
 
-La règle de dépendance est verte d'office tant que tout est dans `facade.ts` : elle ne prend son sens qu'avec du code dans chaque couche.
+`npm run lint:archi` vérifie les dépendances entre les couches de code placées dans ces dossiers.
 
 ## Ajouter un service (à partir de la séance 3)
 
